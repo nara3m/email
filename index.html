@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>eMail Tool</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'auto'}catch(e){}</script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="card">
+  <h1>Mail Viewer</h1>
+  <button id="btnTheme" class="ghost"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span id="themeName"></span></button>
+</header>
+<main>
+  <aside>
+    <label id="drop" class="card">
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5 -5 5 5M4 20h16"/></svg>
+      <strong>Drop email files here or choose files</strong>
+      <span>Supports msg, oft, eml, emlx, mbox and mht. Files stay in your computer. 100% Privacy. Open Source</span>
+      <input id="files" type="file" multiple>
+    </label>
+    <p id="status" role="status"></p>
+    <ul id="list"></ul>
+    <button id="btnClear" class="danger" disabled>Remove all</button>
+  </aside>
+  <section class="card">
+    <div id="actions">
+      <button id="btnEml" class="primary" disabled>Download EML</button>
+      <button id="btnHtml" class="secondary" disabled>Download HTML</button>
+      <button id="btnTxt" class="secondary" disabled>Download text</button>
+      <button id="btnJson" class="secondary" disabled>Download JSON</button>
+      <button id="btnPdf" class="secondary" disabled>Print or save PDF</button>
+    </div>
+    <div id="view"><p>Choose a message to read it.</p></div>
+  </section>
+</main>
+<footer id="footer">
+  <span class="credits"><a href="https://contact.n3m.in">Contact </a></span><span> Nara Marella</span><span>Medical University of Vienna</span>
+  <button id="btnFooter" aria-label="Hide footer" title="Hide footer"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6 -6"/></svg></button>
+</footer>
+<button id="footerTab" aria-label="Show footer" title="Show footer" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6 -6 6 6"/></svg></button>
+<script src="vendor/cfb.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
