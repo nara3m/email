@@ -110,12 +110,15 @@ function show(mail) {
   for (const a of mail.attachments) {
     const card = make('div', '', 'card');
     const size = a.bytes ? `${Math.ceil(a.bytes.length / 1024)} KB` : 'Attached message';
-    const save = make('button', '', 'secondary');
-    save.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 16V4M7 9l5 -5 5 5M4 20h16"/></svg>';
+    const save = make('button', '', 'icon');
+    save.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5 -5M4 20h16"/></svg>';
     save.title = 'Download';
     save.setAttribute('aria-label', `Download ${a.name}`);
     save.onclick = () => download(a.name, a.mail ? toEml(a.mail) : a.bytes);
-    card.append(make('div', a.name), make('div', size, 'muted'), save);
+    const words = make('div');
+    words.append(make('div', a.name), make('div', size, 'muted'));
+    const tools = make('div', '', 'tools');
+    card.append(words, tools);
     if (a.mail || a.type === 'message/rfc822' || /\.(eml|msg)$/i.test(a.name)) {
       const open = make('button', 'Open', 'ghost');
       open.onclick = async () => {
@@ -125,8 +128,9 @@ function show(mail) {
           show(found[0]);
         } catch { $('status').textContent = `Could not open ${a.name}. Download it instead.`; }
       };
-      card.append(open);
+      tools.append(open);
     }
+    tools.append(save);
     files.append(card);
   }
   const frame = make('iframe', '', 'body');
@@ -163,6 +167,28 @@ $('btnZip').onclick = () => {
   });
   download('mail export.zip', zipFiles(entries));
 };
+// Native option lists ignore the page font in some browsers, so draw our own
+for (const select of document.querySelectorAll('select')) {
+  const box = make('details', '', 'pick');
+  const head = make('summary');
+  const list = make('div', '', 'card');
+  const sync = () => {
+    head.textContent = select.selectedOptions[0].text;
+    head.setAttribute('aria-label', `${select.getAttribute('aria-label')}, ${head.textContent}`);
+  };
+  for (const option of select.options) {
+    const button = make('button', option.text);
+    button.onclick = () => { select.value = option.value; box.open = false; sync(); select.dispatchEvent(new Event('change')); };
+    list.append(button);
+  }
+  sync();
+  box.append(head, list);
+  select.hidden = true;
+  select.after(box);
+}
+const closePickers = target => { for (const box of document.querySelectorAll('.pick[open]')) if (!box.contains(target)) box.open = false; };
+document.addEventListener('click', e => closePickers(e.target));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePickers(null); });
 // The menu closes after a choice, an outside click or the Escape key
 document.addEventListener('click', e => { if (!menu.querySelector('summary').contains(e.target)) menu.open = false; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });

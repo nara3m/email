@@ -84,3 +84,16 @@ summary[title]{list-style:none;display:grid;place-items:center;width:36px;height
 summary[title]::-webkit-details-marker{display:none}
 #menu .card{position:absolute;right:0;top:40px;z-index:5;display:grid;gap:2px;padding:6px;white-space:nowrap}
 #menu .card button{justify-content:flex-start}
+
+/* Attachment row, compact bulk button and custom dropdowns */
+.files .card{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.files .card>div:first-child{min-width:0}
+.tools{display:flex;flex:none;gap:4px}
+button.icon{width:34px;padding:0;color:var(--accent)}
+#btnZip{justify-self:start;width:36px;padding:0}
+.pick{position:relative;margin:0;font-size:13px}
+.pick summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.pick summary::-webkit-details-marker{display:none}
+.pick summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.75px 1.75px 0;transform:rotate(45deg)}
+.pick .card{position:absolute;right:0;min-width:100%;top:38px;z-index:5;display:grid;gap:2px;padding:6px;white-space:nowrap}
+.pick .card button{justify-content:flex-start}
