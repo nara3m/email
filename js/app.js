@@ -10,6 +10,7 @@ const store = {
 const make = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
 let mails = [], current = null, folder = 'all';
 const picked = new Set();
+const menu = document.getElementById('menu');
 const KNOWN = /\.(msg|oft|eml|emlx|mbox|mht|mhtml)$/i;
 
 // Returns name and bytes pairs, opening zip files on the way
@@ -51,8 +52,8 @@ function visible() {
   return mails.filter(m => inFolder[folder](m) && (!q || [m.subject, m.from, m.to, m.cc, m.bcc, m.text, m.html, ...m.attachments.map(a => a.name)]
     .join(' ').toLowerCase().includes(q))).sort(ORDER[$('sort').value]);
 }
-// Export uses the ticked messages, or everything listed when none are ticked
-const chosen = () => { const list = visible(); const ticked = list.filter(m => picked.has(m)); return ticked.length ? ticked : list; };
+// Export either the ticked messages or every loaded message
+const chosen = () => mails.filter(m => !$('scopeSel').checked || picked.has(m)).sort(ORDER[$('sort').value]);
 const avatar = m => make('span', (m.from.match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), 'avatar');
 
 function renderList() {
@@ -76,8 +77,13 @@ function renderList() {
   }));
   const ticked = list.filter(m => picked.has(m)).length;
   $('all').checked = list.length > 0 && ticked === list.length;
-  $('btnZip').disabled = !list.length;
-  $('btnZip').textContent = ticked ? `Export ${ticked} as zip` : 'Export all as zip';
+  const count = picked.size;
+  if (count && $('scopeSel').disabled) $('scopeSel').checked = true;
+  if (!count) $('scopeAll').checked = true;
+  $('scopeSel').disabled = !count;
+  $('selText').textContent = count ? `Export selected, ${count}` : 'Export selected';
+  $('allText').textContent = mails.length ? `Export all, ${mails.length}` : 'Export all';
+  $('btnZip').disabled = !mails.length;
   for (const button of $('folders').children) {
     button.setAttribute('aria-pressed', button.dataset.folder === folder);
     button.querySelector('b').textContent = mails.filter(inFolder[button.dataset.folder]).length;
@@ -87,7 +93,7 @@ function renderList() {
 function show(mail) {
   current = mail;
   renderList();
-  for (const id of ['btnEml', 'btnHtml', 'btnTxt', 'btnJson', 'btnPdf']) $(id).disabled = !mail;
+  menu.open = false;
   $('btnClear').disabled = !mails.length;
   if (!mail) return $('view').replaceChildren(make('p', 'Choose a message to read it.', 'muted'));
 
@@ -104,7 +110,10 @@ function show(mail) {
   for (const a of mail.attachments) {
     const card = make('div', '', 'card');
     const size = a.bytes ? `${Math.ceil(a.bytes.length / 1024)} KB` : 'Attached message';
-    const save = make('button', 'Download', 'secondary');
+    const save = make('button', '', 'secondary');
+    save.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 16V4M7 9l5 -5 5 5M4 20h16"/></svg>';
+    save.title = 'Download';
+    save.setAttribute('aria-label', `Download ${a.name}`);
     save.onclick = () => download(a.name, a.mail ? toEml(a.mail) : a.bytes);
     card.append(make('div', a.name), make('div', size, 'muted'), save);
     if (a.mail || a.type === 'message/rfc822' || /\.(eml|msg)$/i.test(a.name)) {
@@ -124,7 +133,10 @@ function show(mail) {
   frame.title = 'Message body';
   frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
   frame.srcdoc = safeDocument(mail);
-  $('view').replaceChildren(make('h2', mail.subject || 'No subject'), make('span', mail.template ? 'Template' : '', mail.template ? 'tag' : ''), top, more, files, frame);
+  const title = make('div', '', 'title');
+  menu.hidden = false;
+  title.append(make('h2', mail.subject || 'No subject'), menu);
+  $('view').replaceChildren(title, make('span', mail.template ? 'Template' : '', mail.template ? 'tag' : ''), top, more, files, frame);
 }
 
 const save = (ext, data) => download(`${current.subject || 'message'}.${ext}`, data);
@@ -151,6 +163,9 @@ $('btnZip').onclick = () => {
   });
   download('mail export.zip', zipFiles(entries));
 };
+// The menu closes after a choice, an outside click or the Escape key
+document.addEventListener('click', e => { if (!menu.querySelector('summary').contains(e.target)) menu.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
 $('search').oninput = $('sort').onchange = renderList;
 $('all').onchange = () => { for (const m of visible()) $('all').checked ? picked.add(m) : picked.delete(m); renderList(); };
 for (const button of $('folders').children) button.onclick = () => { folder = button.dataset.folder; renderList(); };

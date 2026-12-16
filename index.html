@@ -28,6 +28,15 @@
       <button data-folder="templates">Templates <b></b></button>
     </div>
     <button id="btnClear" class="danger" disabled>Remove all</button>
+    <fieldset>
+      <legend>Bulk export</legend>
+      <label><input type="radio" name="scope" id="scopeSel" disabled> <span id="selText">Export selected</span></label>
+      <label><input type="radio" name="scope" id="scopeAll" checked> <span id="allText">Export all</span></label>
+      <select id="format" aria-label="Export format">
+        <option value="eml">EML</option><option value="html">HTML</option><option value="txt">Text</option><option value="json">JSON</option>
+      </select>
+      <button id="btnZip" class="secondary" aria-label="Download zip" title="Download zip" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 16V4M7 9l5 -5 5 5M4 20h16"/></svg></button>
+    </fieldset>
     <p id="status" role="status"></p>
   </nav>
   <div class="card">
@@ -38,22 +47,19 @@
         <option value="from">Sender A to Z</option><option value="subject">Subject A to Z</option>
       </select>
     </div>
-    <div class="bar">
-      <select id="format" aria-label="Export format">
-        <option value="eml">EML</option><option value="html">HTML</option><option value="txt">Text</option><option value="json">JSON</option>
-      </select>
-      <button id="btnZip" class="secondary" disabled>Export zip</button>
-    </div>
     <ul id="list"></ul>
   </div>
   <section class="card">
-    <div id="actions" class="bar">
-      <button id="btnEml" class="primary" disabled>Download EML</button>
-      <button id="btnHtml" class="ghost" disabled>Download HTML</button>
-      <button id="btnTxt" class="ghost" disabled>Download text</button>
-      <button id="btnJson" class="ghost" disabled>Download JSON</button>
-      <button id="btnPdf" class="ghost" disabled>Print or save PDF</button>
-    </div>
+    <details id="menu" hidden>
+      <summary aria-label="Download message" title="Download message"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 16V4M7 9l5 -5 5 5M4 20h16"/></svg></summary>
+      <div class="card">
+        <button id="btnEml">EML</button>
+        <button id="btnHtml">HTML</button>
+        <button id="btnTxt">Text</button>
+        <button id="btnJson">JSON</button>
+        <button id="btnPdf">Print or save PDF</button>
+      </div>
+    </details>
     <div id="view"><p class="muted">Choose a message to read it.</p></div>
   </section>
 </main>
