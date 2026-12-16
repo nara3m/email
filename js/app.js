@@ -1,6 +1,6 @@
 // Screen behavior, file loading, message list, theme and footer
 import { parseFile } from './parse.js';
-import { safeDocument, toEml, toText, toJson, download, localDate } from './export.js';
+import { safeDocument, toEml, toText, toJson, download, localDate, zipFiles } from './export.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -8,38 +8,98 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
 };
 const make = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
-let mails = [], current = null;
+let mails = [], current = null, folder = 'all';
+const picked = new Set();
+const KNOWN = /\.(msg|oft|eml|emlx|mbox|mht|mhtml)$/i;
+
+// Returns name and bytes pairs, opening zip files on the way
+function unpack(bytes, name) {
+  if (!/\.zip$/i.test(name)) return [[name, bytes]];
+  const zip = window.CFB.read(bytes, { type: 'array' });
+  return zip.FileIndex.map((e, i) => [zip.FullPaths[i], e])
+    .filter(([path]) => KNOWN.test(path) && !path.includes('__MACOSX'))
+    .map(([path, e]) => [path.split('/').pop(), new Uint8Array(e.content)]);
+}
 
 async function load(fileList) {
   const failed = [];
   for (const file of [...fileList]) {
     $('status').textContent = `Reading ${file.name}`;
-    try { mails.push(...await parseFile(new Uint8Array(await file.arrayBuffer()), file.name)); }
-    catch (e) { console.error(e); failed.push(file.name); }
+    try {
+      const entries = unpack(new Uint8Array(await file.arrayBuffer()), file.name);
+      if (!entries.length) failed.push(file.name);
+      for (const [name, bytes] of entries) {
+        try { mails.push(...await parseFile(bytes, name)); }
+        catch (e) { console.error(e); failed.push(name); }
+      }
+    } catch (e) { console.error(e); failed.push(file.name); }
   }
   $('status').textContent = failed.length ? `Could not read ${failed.join(', ')}. Check that these are email files.` : `${mails.length} loaded`;
-  show(current || mails[0] || null);
+  $('files').value = '';
+  show(current || visible()[0] || null);
+}
+
+const inFolder = { all: () => true, files: m => m.attachments.length > 0, templates: m => m.template };
+const ORDER = {
+  new: (a, b) => (b.date || 0) - (a.date || 0),
+  old: (a, b) => (a.date || Infinity) - (b.date || Infinity) || 0,
+  from: (a, b) => a.from.localeCompare(b.from),
+  subject: (a, b) => a.subject.localeCompare(b.subject)
+};
+function visible() {
+  const q = $('search').value.trim().toLowerCase();
+  return mails.filter(m => inFolder[folder](m) && (!q || [m.subject, m.from, m.to, m.cc, m.bcc, m.text, m.html, ...m.attachments.map(a => a.name)]
+    .join(' ').toLowerCase().includes(q))).sort(ORDER[$('sort').value]);
+}
+// Export uses the ticked messages, or everything listed when none are ticked
+const chosen = () => { const list = visible(); const ticked = list.filter(m => picked.has(m)); return ticked.length ? ticked : list; };
+const avatar = m => make('span', (m.from.match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), 'avatar');
+
+function renderList() {
+  const list = visible();
+  $('list').replaceChildren(...list.map(m => {
+    const box = make('input');
+    box.type = 'checkbox';
+    box.checked = picked.has(m);
+    box.setAttribute('aria-label', `Select ${m.subject}`);
+    box.onchange = () => { box.checked ? picked.add(m) : picked.delete(m); renderList(); };
+    const button = make('button');
+    const words = make('span');
+    words.append(make('small', m.from), make('div', m.subject || 'No subject'),
+      make('small', `${localDate(m.date)}${m.attachments.length ? ', has files' : ''}`));
+    button.append(avatar(m), words);
+    button.setAttribute('aria-current', m === current);
+    button.onclick = () => show(m);
+    const item = make('li');
+    item.append(box, button);
+    return item;
+  }));
+  const ticked = list.filter(m => picked.has(m)).length;
+  $('all').checked = list.length > 0 && ticked === list.length;
+  $('btnZip').disabled = !list.length;
+  $('btnZip').textContent = ticked ? `Export ${ticked} as zip` : 'Export all as zip';
+  for (const button of $('folders').children) {
+    button.setAttribute('aria-pressed', button.dataset.folder === folder);
+    button.querySelector('b').textContent = mails.filter(inFolder[button.dataset.folder]).length;
+  }
 }
 
 function show(mail) {
   current = mail;
-  $('list').replaceChildren(...mails.map(m => {
-    const button = make('button', m.subject || 'No subject');
-    button.append(make('small', m.from), make('small', localDate(m.date)));
-    button.setAttribute('aria-current', m === mail);
-    button.onclick = () => show(m);
-    const item = make('li');
-    item.append(button);
-    return item;
-  }));
+  renderList();
   for (const id of ['btnEml', 'btnHtml', 'btnTxt', 'btnJson', 'btnPdf']) $(id).disabled = !mail;
   $('btnClear').disabled = !mails.length;
-  if (!mail) return $('view').replaceChildren(make('p', 'Choose a message to read it.'));
+  if (!mail) return $('view').replaceChildren(make('p', 'Choose a message to read it.', 'muted'));
 
   const info = make('dl');
   for (const [label, value] of [['From', mail.from], ['To', mail.to], ['Cc', mail.cc], ['Bcc', mail.bcc], ['Date', localDate(mail.date)]]) {
     if (value) info.append(make('dt', label), make('dd', value));
   }
+  const top = make('div', '', 'from');
+  top.append(avatar(mail), info);
+  const more = make('details');
+  more.hidden = !mail.headers;
+  more.append(make('summary', 'Message headers'), make('pre', mail.headers));
   const files = make('div', '', 'files');
   for (const a of mail.attachments) {
     const card = make('div', '', 'card');
@@ -64,7 +124,7 @@ function show(mail) {
   frame.title = 'Message body';
   frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
   frame.srcdoc = safeDocument(mail);
-  $('view').replaceChildren(make('h2', mail.subject || 'No subject'), info, files, frame);
+  $('view').replaceChildren(make('h2', mail.subject || 'No subject'), make('span', mail.template ? 'Template' : '', mail.template ? 'tag' : ''), top, more, files, frame);
 }
 
 const save = (ext, data) => download(`${current.subject || 'message'}.${ext}`, data);
@@ -82,7 +142,19 @@ $('btnPdf').onclick = () => {
   frame.srcdoc = safeDocument(current, true);
   document.body.append(frame);
 };
-$('btnClear').onclick = () => { mails = []; $('status').textContent = ''; $('files').value = ''; show(null); };
+const CONVERT = { eml: toEml, html: m => safeDocument(m, true), txt: toText, json: toJson };
+$('btnZip').onclick = () => {
+  const ext = $('format').value;
+  const entries = chosen().map((m, i) => {
+    const title = m.subject.replace(/[^\w ]+/g, '').trim().slice(0, 60) || 'message';
+    return [`${String(i + 1).padStart(3, '0')} ${title}.${ext}`, CONVERT[ext](m)];
+  });
+  download('mail export.zip', zipFiles(entries));
+};
+$('search').oninput = $('sort').onchange = renderList;
+$('all').onchange = () => { for (const m of visible()) $('all').checked ? picked.add(m) : picked.delete(m); renderList(); };
+for (const button of $('folders').children) button.onclick = () => { folder = button.dataset.folder; renderList(); };
+$('btnClear').onclick = () => { picked.clear(); mails = []; $('status').textContent = ''; $('files').value = ''; show(null); };
 $('files').onchange = e => load(e.target.files);
 window.ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
 window.ondragleave = () => $('drop').classList.remove('over');
@@ -103,4 +175,5 @@ $('btnTheme').onclick = () => setTheme(THEMES[(THEMES.indexOf(document.documentE
 $('btnFooter').onclick = () => setFooter(false);
 $('footerTab').onclick = () => setFooter(true);
 setTheme(store.get('theme') || 'auto');
+renderList();
 setFooter(store.get('footer') !== '0' && store.get('footer') !== null);

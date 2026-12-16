@@ -18,7 +18,7 @@ export function safeDocument(mail, withHeader) {
   for (const a of mail.attachments) {
     if (a.cid && a.bytes && /^image\/[\w.+]+$/.test(a.type)) body = body.split('cid:' + a.cid).join(`data:${a.type};base64,${base64(a.bytes)}`);
   }
-  const rows = [['From', mail.from], ['To', mail.to], ['Cc', mail.cc], ['Date', localDate(mail.date)]]
+  const rows = [['From', mail.from], ['To', mail.to], ['Cc', mail.cc], ['Bcc', mail.bcc], ['Date', localDate(mail.date)]]
     .map(([k, v]) => `<tr><th align="left">${k}</th><td>${escape(v)}</td></tr>`).join('');
   const header = withHeader ? `<h2>${escape(mail.subject)}</h2><table>${rows}</table><hr>` : '';
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><base target="_blank"><body style="color:#111;background:#fff;font-family:sans-serif">${header}${body}</body>`;
@@ -28,7 +28,8 @@ export function toEml(mail) {
   const clean = s => s.replace(/[\r\n]/g, ' ');
   const word = s => /^[\x20-\x7e]*$/.test(s) ? s : (s.match(/.{1,20}/gu) || []).map(p => `=?UTF-8?B?${base64(utf8(p))}?=`).join('\r\n ');
   // Only display names are encoded, addresses stay readable
-  const address = list => clean(list).replace(/[^,<>]*[^\x20-\x7e][^,<>]*/g, name => word(name.trim()) + ' ');
+  const address = list => clean(list).split(/;\s*/).map(item => !item.includes('@') ? `${/^[\x20-\x7e]*$/.test(item) ? `"${item.replace(/["\\]/g, '')}"` : word(item)}:;`
+    : item.replace(/[^,<>]*[^\x20-\x7e][^,<>]*/g, name => word(name.trim()) + ' ')).join(', ');
   const edge = 'part' + Math.random().toString(36).slice(2);
   const part = (type, bytes, extra = '') => `--${edge}\r\nContent-Type: ${type}\r\nContent-Transfer-Encoding: base64\r\n${extra}\r\n${wrap(base64(bytes))}\r\n`;
   let out = '';
@@ -47,7 +48,7 @@ export function toEml(mail) {
 
 export function toText(mail) {
   const plain = mail.text || new DOMParser().parseFromString(mail.html, 'text/html').body.textContent;
-  return `From ${mail.from}\nTo ${mail.to}\nCc ${mail.cc}\nDate ${localDate(mail.date)}\nSubject ${mail.subject}\n\n${plain}`;
+  return `From ${mail.from}\nTo ${mail.to}\nCc ${mail.cc}\nBcc ${mail.bcc}\nDate ${localDate(mail.date)}\nSubject ${mail.subject}\n\n${plain}`;
 }
 
 export const toJson = mail => JSON.stringify(mail, (k, v) => v instanceof Uint8Array ? base64(v) : v, 2);
@@ -59,4 +60,13 @@ export function download(name, data) {
   link.download = name.replace(/[\\/:*?"<>|]/g, '_').slice(-150);
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+// The CFB library also writes zip files
+export function zipFiles(entries) {
+  const { utils, write } = window.CFB;
+  const zip = utils.cfb_new();
+  utils.cfb_del(zip, '\u0001Sh33tJ5');
+  for (const [name, text] of entries) utils.cfb_add(zip, '/' + name, utf8(text));
+  return new Uint8Array(write(zip, { fileType: 'zip', type: 'array', compression: true }));
 }

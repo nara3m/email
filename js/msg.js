@@ -59,12 +59,20 @@ function readMessage(files, dir, header) {
     return { name, type: a.str(0x370E) || 'application/octet-stream', bytes: a.bin(0x3701) || new Uint8Array(), cid: a.str(0x3712) };
   });
 
+  // Some files keep recipients only as display text
+  [0x0E04, 0x0E03, 0x0E02].forEach((id, i) => { if (!people[i + 1].length && m.str(id)) people[i + 1] = m.str(id).split(/;\s*/); });
+  const headers = m.str(0x007D);
+  const flat = headers.replace(/\r?\n[ \t]+/g, ' ');
+  const stamp = flat.match(/^Date:\s*(.+)$/mi)?.[1] || flat.match(/^Received:.*;\s*(.+)$/mi)?.[1];
+  const sent = stamp && !isNaN(new Date(stamp)) ? new Date(stamp) : null;
+
   const htmlBytes = m.bin(0x1013);
   return {
     subject: m.str(0x0037),
-    from: mail(m.str(0x0C1A), m.str(0x5D01) || m.str(0x0C1F)),
-    to: people[1].join(', '), cc: people[2].join(', '), bcc: people[3].join(', '),
-    date: m.date(0x0E06) || m.date(0x0039),
+    from: mail(m.str(0x0C1A), m.str(0x5D01) || m.str(0x0C1F) || m.str(0x0065)),
+    to: people[1].join('; '), cc: people[2].join('; '), bcc: people[3].join('; '),
+    date: m.date(0x0E06) || m.date(0x0039) || sent,
+    headers, template: /template/i.test(m.str(0x001A)),
     html: htmlBytes ? new TextDecoder(charset).decode(htmlBytes) : m.str(0x1013),
     text: m.str(0x1000),
     attachments

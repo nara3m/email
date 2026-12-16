@@ -3,37 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>eMail Tool</title>
+<title>Mail Viewer</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'auto'}catch(e){}</script>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="card">
-  <h1>eMail Tool</h1>
-  <button id="btnTheme" class="ghost"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span id="themeName"></span></button>
+<header>
+  <h1>Mail Viewer</h1>
+  <input id="search" type="search" placeholder="Search mail" aria-label="Search mail">
+  <button id="btnTheme"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span id="themeName"></span></button>
 </header>
 <main>
-  <aside>
-    <label id="drop" class="card">
+  <nav class="card">
+    <label id="drop">
       <svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5 -5 5 5M4 20h16"/></svg>
-      <strong>Drop email files here or choose files</strong>
-      <span>Supports msg, oft, eml, emlx, mbox and mht.</span>
-      <span>100% Privacy. You files stay in your computer.</span>
+      <strong>Add mail</strong>
+      <span>msg, oft, eml, emlx, mbox, mht or zip</span>
+      <span>100% Privacy. Your files stay on your computer.</span>
       <input id="files" type="file" multiple>
     </label>
-    <p id="status" role="status"></p>
-    <ul id="list"></ul>
-    <button id="btnClear" class="danger" disabled>Remove all</button>
-  </aside>
-  <section class="card">
-    <div id="actions">
-      <button id="btnEml" class="primary" disabled>Download EML</button>
-      <button id="btnHtml" class="secondary" disabled>Download HTML</button>
-      <button id="btnTxt" class="secondary" disabled>Download text</button>
-      <button id="btnJson" class="secondary" disabled>Download JSON</button>
-      <button id="btnPdf" class="secondary" disabled>Print or save PDF</button>
+    <div id="folders">
+      <button data-folder="all">All mail <b></b></button>
+      <button data-folder="files">With attachments <b></b></button>
+      <button data-folder="templates">Templates <b></b></button>
     </div>
-    <div id="view"><p>Choose a message to read it.</p></div>
+    <button id="btnClear" class="danger" disabled>Remove all</button>
+    <p id="status" role="status"></p>
+  </nav>
+  <div class="card">
+    <div class="bar">
+      <label><input id="all" type="checkbox"> Select all</label>
+      <select id="sort" aria-label="Sort mail">
+        <option value="new">Newest first</option><option value="old">Oldest first</option>
+        <option value="from">Sender A to Z</option><option value="subject">Subject A to Z</option>
+      </select>
+    </div>
+    <div class="bar">
+      <select id="format" aria-label="Export format">
+        <option value="eml">EML</option><option value="html">HTML</option><option value="txt">Text</option><option value="json">JSON</option>
+      </select>
+      <button id="btnZip" class="secondary" disabled>Export zip</button>
+    </div>
+    <ul id="list"></ul>
+  </div>
+  <section class="card">
+    <div id="actions" class="bar">
+      <button id="btnEml" class="primary" disabled>Download EML</button>
+      <button id="btnHtml" class="ghost" disabled>Download HTML</button>
+      <button id="btnTxt" class="ghost" disabled>Download text</button>
+      <button id="btnJson" class="ghost" disabled>Download JSON</button>
+      <button id="btnPdf" class="ghost" disabled>Print or save PDF</button>
+    </div>
+    <div id="view"><p class="muted">Choose a message to read it.</p></div>
   </section>
 </main>
 <footer id="footer">

@@ -47,3 +47,33 @@ iframe.body{width:100%;height:60vh;border:1px solid var(--line);border-radius:8p
 #footer button,#footerTab{border:0;background:none;box-shadow:none;min-height:0;height:18px;width:22px;padding:0;color:var(--muted);border-radius:6px}
 #footer .i,#footerTab .i{width:14px;height:14px}
 #footerTab{position:fixed;right:6px;bottom:max(4px,env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);height:22px}
+
+/* Mail layout with folders, message list and reading pane */
+header{margin:0;padding:8px 12px;gap:12px;background:var(--accent);color:var(--on)}
+header button{color:var(--on)}
+header :focus-visible{outline-color:var(--on)}
+input,select{font:400 13px "Exo 2",sans-serif;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:34px;padding:0 8px}
+input[type=checkbox]{min-height:0;accent-color:var(--accent)}
+#search{flex:1;max-width:520px;min-width:0}
+main{grid-template-columns:210px 330px minmax(0,1fr);gap:8px;padding:8px;align-items:stretch}
+main>*{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:300px minmax(0,1fr)}nav{grid-column:1/-1}}
+@media (max-width:700px){main{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}}
+nav{display:flex;flex-direction:column;gap:10px}
+#drop{padding:10px;border:1px dashed var(--line);border-radius:10px}
+#folders{display:grid;gap:2px}
+#folders button{justify-content:space-between}
+#folders button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+#actions{justify-content:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px}
+#list{max-height:68vh;margin:0}
+#list li{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line)}
+#list button{margin:0;border:0;border-left:3px solid transparent;border-radius:0;display:flex;justify-content:flex-start;gap:10px;min-width:0}
+#list button[aria-current=true]{border-left-color:var(--accent)}
+#list button>span:last-child{min-width:0}
+.avatar{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:color-mix(in srgb,var(--accent) 22%,var(--card))}
+.from{display:flex;gap:10px;margin:12px 0}
+.from dl{flex:1;min-width:0;margin:0}
+details{margin-bottom:10px}
+details pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.tag{font-size:11px;border:1px solid var(--accent);border-radius:6px;padding:0 6px}
