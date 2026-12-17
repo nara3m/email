@@ -86,6 +86,11 @@ summary[title]::-webkit-details-marker{display:none}
 #menu .card button{justify-content:flex-start}
 
 /* Attachment row, compact bulk button and custom dropdowns */
+body.nopanel nav{display:none}
+body.nopanel main{grid-template-columns:330px minmax(0,1fr)}
+@media (max-width:1000px){body.nopanel main{grid-template-columns:300px minmax(0,1fr)}}
+@media (max-width:700px){body.nopanel main{grid-template-columns:minmax(0,1fr)}}
+fieldset a{font-size:13px;text-align:center}
 .files .card{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .files .card>div:first-child{min-width:0}
 .tools{display:flex;flex:none;gap:4px}

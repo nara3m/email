@@ -22,6 +22,25 @@ function unpack(bytes, name) {
     .map(([path, e]) => [path.split('/').pop(), new Uint8Array(e.content)]);
 }
 
+// The examples are fetched from this site, then loaded like any upload
+$('btnTry').onclick = async () => {
+  const loaded = mails.find(m => m.example);
+  if (loaded) return show(loaded);
+  $('btnTry').disabled = true;
+  try {
+    const reply = await fetch('examples/email-test-suite.zip');
+    if (!reply.ok) throw new Error(reply.status);
+    const before = mails.length;
+    await load([new File([await reply.arrayBuffer()], 'email-test-suite.zip')]);
+    for (const m of mails.slice(before)) m.example = true;
+    show(mails[before] || current);
+  } catch (e) {
+    console.error(e);
+    $('status').textContent = 'Could not load the examples. Please try again.';
+  }
+  $('btnTry').disabled = false;
+};
+
 async function load(fileList) {
   const failed = [];
   for (const file of [...fileList]) {
@@ -212,6 +231,13 @@ function setFooter(open) {
   $('footerTab').hidden = open;
   store.set('footer', open ? '1' : '0');
 }
+function setPanel(open) {
+  document.body.classList.toggle('nopanel', !open);
+  $('btnPanel').setAttribute('aria-expanded', open);
+  store.set('panel', open ? '1' : '0');
+}
+$('btnPanel').onclick = () => setPanel(document.body.classList.contains('nopanel'));
+setPanel(store.get('panel') !== '0');
 $('btnTheme').onclick = () => setTheme(THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % 3]);
 $('btnFooter').onclick = () => setFooter(false);
 $('footerTab').onclick = () => setFooter(true);

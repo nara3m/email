@@ -9,7 +9,8 @@
 </head>
 <body>
 <header>
-  <h1>Import, View and Export Emails</h1>
+  <button id="btnPanel" aria-label="Side panel" title="Side panel" aria-expanded="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4ZM9 5v14"/></svg></button>
+  <h1>Email Viewer</h1>
   <input id="search" type="search" placeholder="Search mail" aria-label="Search mail">
   <button id="btnTheme"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span id="themeName"></span></button>
 </header>
@@ -28,6 +29,11 @@
       <button data-folder="templates">Templates <b></b></button>
     </div>
     <button id="btnClear" class="danger" disabled>Remove all</button>
+    <fieldset>
+      <legend>Examples</legend>
+      <button id="btnTry" class="secondary"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l1.8 5.2 5.2 1.8 -5.2 1.8 -1.8 5.2 -1.8 -5.2 -5.2 -1.8 5.2 -1.8ZM19 3v4M17 5h4"/></svg>Try examples</button>
+      <a href="examples/email-test-suite.zip" download>Download test suite</a>
+    </fieldset>
     <fieldset>
       <legend>Export</legend>
       <label><input type="radio" name="scope" id="scopeSel" disabled> <span id="selText">Selected</span></label>
@@ -64,7 +70,7 @@
   </section>
 </main>
 <footer id="footer">
-  <span class="credits"> Open Source Tool by <a href="https://card.n3m.in">Nara Marella</a></span>
+  <span class="credits"> <a href="https://github.com/nara3m/email">Open Source</a> Tool. <a href="https://contact.n3m.in">Contact </a></span><span> Nara Marella, Medical University of Vienna</span>
   <button id="btnFooter" aria-label="Hide footer" title="Hide footer"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6 -6"/></svg></button>
 </footer>
 <button id="footerTab" aria-label="Show footer" title="Show footer" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6 -6 6 6"/></svg></button>

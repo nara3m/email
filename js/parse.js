@@ -6,6 +6,21 @@ const person = p => !p ? '' : p.group ? p.group.map(person).join(', ') || p.name
   : p.name && p.address ? `${p.name} <${p.address}>` : p.address || p.name || '';
 const toDate = v => { const d = new Date(v); return v && !isNaN(d) ? d : null; };
 
+// Web archives point at pictures by address, so note which picture has which address
+function addLocations(bytes, attachments) {
+  for (const part of new TextDecoder('latin1').decode(bytes).split(/\r?\n--/)) {
+    const [head, ...body] = part.split(/\r?\n\r?\n/);
+    const location = head.match(/^Content-Location:\s*(\S+)/mi)?.[1];
+    if (!location || !/^Content-Type:\s*image\//mi.test(head) || !/base64/i.test(head)) continue;
+    const data = body.join('').replace(/[^A-Za-z0-9+/]/g, '');
+    const item = attachments.find(a => !a.location && a.bytes.length === Math.floor(data.length * 3 / 4));
+    if (!item) continue;
+    item.location = location;
+    if (/^attachment \d+$/.test(item.name)) item.name = location.split(/[/\\]/).pop() || item.name;
+  }
+  return attachments;
+}
+
 async function parseMime(bytes) {
   const m = await PostalMime.parse(bytes, { forceRfc822Attachments: true });
   if (!m.from && !m.subject && !m.date) throw new Error('This does not look like an email.');
@@ -14,11 +29,11 @@ async function parseMime(bytes) {
     subject: m.subject || '', from: person(m.from), to: many(m.to), cc: many(m.cc), bcc: many(m.bcc),
     date: toDate(m.date), html: m.html || '', text: m.text || '',
     headers: (m.headerLines || []).map(h => h.line).join('\n'),
-    attachments: (m.attachments || []).map((a, i) => ({
+    attachments: addLocations(bytes, (m.attachments || []).map((a, i) => ({
       name: a.filename || (a.mimeType === 'message/rfc822' ? `message ${i + 1}.eml` : `attachment ${i + 1}`),
       type: a.mimeType, bytes: new Uint8Array(a.content),
       cid: (a.contentId || '').replace(/[<>]/g, '')
-    }))
+    })))
   };
 }
 

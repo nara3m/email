@@ -16,7 +16,10 @@ export function safeDocument(mail, withHeader) {
     ? window.DOMPurify.sanitize(mail.html, { FORCE_BODY: true })
     : `<pre style="white-space:pre-wrap;font-family:sans-serif">${escape(mail.text)}</pre>`;
   for (const a of mail.attachments) {
-    if (a.cid && a.bytes && /^image\/[\w.+]+$/.test(a.type)) body = body.split('cid:' + a.cid).join(`data:${a.type};base64,${base64(a.bytes)}`);
+    if (!a.bytes || !/^image\/[\w.+]+$/.test(a.type)) continue;
+    for (const ref of [a.cid && 'cid:' + a.cid, a.location]) {
+      if (ref) body = body.split(ref).join(`data:${a.type};base64,${base64(a.bytes)}`);
+    }
   }
   const rows = [['From', mail.from], ['To', mail.to], ['Cc', mail.cc], ['Bcc', mail.bcc], ['Date', localDate(mail.date)]]
     .map(([k, v]) => `<tr><th align="left">${k}</th><td>${escape(v)}</td></tr>`).join('');
@@ -41,7 +44,7 @@ export function toEml(mail) {
   for (const a of mail.attachments) {
     const name = word(clean(a.name).replace(/"/g, '_'));
     const bytes = a.mail ? utf8(toEml(a.mail)) : a.bytes;
-    out += part(clean(a.type), bytes, `Content-Disposition: attachment; filename="${name}"\r\n${a.cid ? `Content-ID: <${clean(a.cid)}>\r\n` : ''}`);
+    out += part(clean(a.type), bytes, `Content-Disposition: attachment; filename="${name}"\r\n${a.location ? `Content-Location: ${clean(a.location)}\r\n` : ''}${a.cid ? `Content-ID: <${clean(a.cid)}>\r\n` : ''}`);
   }
   return out + `--${edge}--\r\n`;
 }
