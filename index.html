@@ -45,7 +45,7 @@
     </fieldset>
     <p id="status" role="status"></p>
   </nav>
-  <div class="card">
+  <div id="listpane" class="card">
     <div class="bar">
       <label><input id="all" type="checkbox"> Select all</label>
       <select id="sort" aria-label="Sort mail">
@@ -55,7 +55,8 @@
     </div>
     <ul id="list"></ul>
   </div>
-  <section class="card">
+  <section id="reader" class="card">
+    <button id="btnBack" aria-label="Back to list" title="Back to list"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
     <details id="menu" hidden>
       <summary aria-label="Download message" title="Download message"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5 -5M4 20h16"/></svg></summary>
       <div class="card">

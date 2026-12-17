@@ -102,3 +102,30 @@ button.icon{width:34px;padding:0;color:var(--accent)}
 .pick summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.75px 1.75px 0;transform:rotate(45deg)}
 .pick .card{position:absolute;right:0;min-width:100%;top:38px;z-index:5;display:grid;gap:2px;padding:6px;white-space:nowrap}
 .pick .card button{justify-content:flex-start}
+
+/* Wide screens fill the window and each column scrolls on its own */
+#btnBack{display:none}
+@media (min-width:701px) and (min-height:500px){
+  body{height:100dvh;min-height:0}
+  main{min-height:0;grid-template-rows:minmax(0,1fr)}
+  nav,#reader{overflow:auto;min-height:0}
+  #listpane,#reader,#view{display:flex;flex-direction:column}
+  #listpane{min-height:0}
+  #list{flex:1;min-height:0;max-height:none}
+  #view{flex:1 0 auto}
+  #view>*{flex:none}
+  #view>iframe.body{flex:1 0 260px;height:260px}
+}
+@media (min-width:701px) and (max-width:1000px) and (min-height:500px){
+  main{grid-template-rows:auto minmax(0,1fr)}
+  body.nopanel main{grid-template-rows:minmax(0,1fr)}
+  nav{max-height:35vh}
+}
+/* Small screens show either the list or one message */
+@media (max-width:700px){
+  #list{max-height:none}
+  #reader,body.reading nav,body.reading #listpane{display:none}
+  body.reading #reader{display:block}
+  #btnBack{display:inline-flex;margin-bottom:8px;width:36px;padding:0;border-color:var(--line)}
+  iframe.body{height:70vh}
+}

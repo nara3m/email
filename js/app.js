@@ -2,6 +2,7 @@
 import { parseFile } from './parse.js';
 import { safeDocument, toEml, toText, toJson, download, localDate, zipFiles } from './export.js';
 
+const narrow = window.matchMedia('(max-width:700px)');
 const $ = id => document.getElementById(id);
 const store = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -56,6 +57,7 @@ async function load(fileList) {
   }
   $('status').textContent = failed.length ? `Could not read ${failed.join(', ')}. Check that these are email files.` : `${mails.length} loaded`;
   $('files').value = '';
+  if (narrow.matches && mails.length) { document.body.classList.add('nopanel'); $('btnPanel').setAttribute('aria-expanded', false); }
   show(current || visible()[0] || null);
 }
 
@@ -89,7 +91,7 @@ function renderList() {
       make('small', `${localDate(m.date)}${m.attachments.length ? ', has files' : ''}`));
     button.append(avatar(m), words);
     button.setAttribute('aria-current', m === current);
-    button.onclick = () => show(m);
+    button.onclick = () => { show(m); openReader(); };
     const item = make('li');
     item.append(box, button);
     return item;
@@ -214,7 +216,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = 
 $('search').oninput = $('sort').onchange = renderList;
 $('all').onchange = () => { for (const m of visible()) $('all').checked ? picked.add(m) : picked.delete(m); renderList(); };
 for (const button of $('folders').children) button.onclick = () => { folder = button.dataset.folder; renderList(); };
-$('btnClear').onclick = () => { picked.clear(); mails = []; $('status').textContent = ''; $('files').value = ''; show(null); };
+$('btnClear').onclick = () => { picked.clear(); mails = []; if (narrow.matches) { document.body.classList.remove('nopanel', 'reading'); $('btnPanel').setAttribute('aria-expanded', true); } $('status').textContent = ''; $('files').value = ''; show(null); };
 $('files').onchange = e => load(e.target.files);
 window.ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
 window.ondragleave = () => $('drop').classList.remove('over');
@@ -237,7 +239,24 @@ function setPanel(open) {
   store.set('panel', open ? '1' : '0');
 }
 $('btnPanel').onclick = () => setPanel(document.body.classList.contains('nopanel'));
-setPanel(store.get('panel') !== '0');
+// A small screen opens the panel only while there is no mail to list
+if (narrow.matches) {
+  $('btnPanel').setAttribute('aria-expanded', true);
+} else setPanel(store.get('panel') !== '0');
+// On small screens a message opens as its own view, and Back returns to the list
+let listScroll = 0;
+function openReader() {
+  if (!narrow.matches || document.body.classList.contains('reading')) return;
+  listScroll = window.scrollY;
+  document.body.classList.add('reading');
+  history.pushState({ reading: true }, '');
+  window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', e => {
+  document.body.classList.toggle('reading', !!e.state?.reading && !!current);
+  if (!e.state?.reading) window.scrollTo(0, listScroll);
+});
+$('btnBack').onclick = () => history.back();
 $('btnTheme').onclick = () => setTheme(THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % 3]);
 $('btnFooter').onclick = () => setFooter(false);
 $('footerTab').onclick = () => setFooter(true);
